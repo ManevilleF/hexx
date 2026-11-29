@@ -1,41 +1,43 @@
 # Contributing to Hexx
 
-Contributions are welcomed ! On this repository you may:
+Contributions are welcome! Open an issue to report a bug or discuss a feature,
+or open a pull request against `main`.
 
-- Report a bug by opening an Github issue
-- Submit a fix by opening a Pull request
-- Propose new features either in an issue or in a pull request
+## Pull request checklist
 
-## Pull requests
+- Add unit tests for new code and fixes
+- Update the documentation of changed APIs
+- Add a `CHANGELOG.md` entry under `[Unreleased]`, in the relevant section,
+  with the PR number (e.g. `(#123)`), prefixed with `(**BREAKING**)` when needed
+- Make sure the checks below pass
 
-Pull requests are the best way to propose changes to the codebase.
+## Checks
 
-1. Fork the repo and create your branch from `main`.
-2. If you've added code, please add unit tests.
-3. If you've changed APIs, please update the documentation. If you changed the
-top level documentation, sync the `README.md` with [cargo-sync-readme](https://crates.io/crates/cargo-sync-readme).
-4. Ensure the test suite passes.
-5. Make sure `clippy`, `rustdoc` and `rustmft` are happy.
-6. Add an entry in the `CHANGELOG.md` under the `Unreleased` section describing
-your changes
-7. Open that pull request with a clear description of the work done
+CI runs the following, run them locally before pushing:
 
-### Github Actions
+```sh
+cargo +nightly fmt --all
+cargo clippy --all-features -- -D warnings
+cargo clippy --no-default-features -- -D warnings
+cargo clippy --all-features --examples -- -D warnings
+cargo test --all-features
+cargo rustdoc --all-features -- -D warnings
+```
 
-When you open a pull requests, various workflows will check your contribution:
+## README
 
-- The `Rust` workflow will check that the following checks pass, both for the
-source code and examples
-  - `cargo clippy`
-  - `cargo build`
-  - `cargo fmt`
-  - `cargo rustdoc`
-  - `cargo test`
-- The `Docs` workflow will check:
-  - That you added a `CHANGELOG.md` entry
-  - That both `README.md` and `src/lib.rs` global documentation are in sync.
+The README section between the `cargo-rdme` markers is generated from the
+`src/lib.rs` crate documentation with [`cargo-rdme`](https://github.com/orium/cargo-rdme).
+Edit `src/lib.rs`, never that README section directly, then regenerate it:
 
-## Any contributions you make will be under the Apache 2.0 Software License
+```sh
+cargo install cargo-rdme
+cargo rdme install-rust-toolchain-for-intralinks # once, needed for intralinks
+cargo rdme
+```
 
-In short, when you submit code changes, your submissions are understood to be
-under the same [License](./LICENSE) that covers the project.
+CI fails if `cargo rdme --check` reports differences.
+
+## License
+
+Contributions are licensed under the project [Apache 2.0 License](./LICENSE).
