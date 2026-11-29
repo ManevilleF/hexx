@@ -47,7 +47,6 @@ const FLAT_ORIENTATION: HexOrientationData = HexOrientationData::flat();
 /// ```
 #[derive(Debug, Clone, PartialEq)]
 #[cfg_attr(feature = "serde", derive(serde::Serialize, serde::Deserialize))]
-// #[cfg_attr(feature = "facet", derive(facet::Facet))]
 #[cfg_attr(feature = "bevy_reflect", derive(bevy_reflect::Reflect))]
 pub struct HexOrientationData {
     /// Matrix used to compute hexagonal coordinates to world/pixel coordinates
