@@ -440,6 +440,27 @@ fn range_count() {
 }
 
 #[test]
+fn range_count_usize() {
+    // Largest range whose count fits in a `u32`
+    assert_eq!(Hex::range_count(37_836), 4_294_802_197);
+    assert_eq!(
+        Hex::range_count_usize(37_836),
+        Hex::range_count(37_836) as usize
+    );
+    assert_eq!(Hex::range_count_usize(15), 721);
+}
+
+#[test]
+#[cfg(target_pointer_width = "64")]
+fn range_count_usize_beyond_u32() {
+    // `range_count` overflows `u32` from 37_837; the usize variant must not
+    for range in [37_837_u32, 100_000] {
+        let r = range as usize;
+        assert_eq!(Hex::range_count_usize(range), 3 * r * (r + 1) + 1);
+    }
+}
+
+#[test]
 fn range() {
     let point = Hex::new(13, -54);
     let mut range = point.range(16);

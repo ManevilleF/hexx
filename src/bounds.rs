@@ -93,7 +93,7 @@ impl HexBounds {
     #[doc(alias = "len")]
     /// Returns the number of hexagons in bounds
     pub const fn hex_count(&self) -> usize {
-        Hex::range_count(self.radius) as usize
+        Hex::range_count_usize(self.radius)
     }
 
     #[must_use]
@@ -106,7 +106,6 @@ impl HexBounds {
     }
 
     #[doc(alias = "all_items")]
-    #[must_use]
     /// Returns an iterator with all the coordinates in bounds
     pub fn all_coords(self) -> impl ExactSizeIterator<Item = Hex> {
         self.center.range(self.radius)
