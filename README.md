@@ -42,7 +42,10 @@
  * `serde`: Enables [serde](https://github.com/serde-rs/serde) support for
    most types
  * `facet`: Enables [facet](https://github.com/facet-rs/facet) support for
-   most types
+   most types. Types with `glam` fields (such as
+   [`HexLayout`](https://docs.rs/hexx/latest/hexx/layout/struct.HexLayout.html),
+   [`RectMetadata`](https://docs.rs/hexx/latest/hexx/storage/rect/struct.RectMetadata.html) and `UVOptions`) are
+   *not* covered, as `facet` has no `glam` integration
  * `rayon`: Enables [rayon](https://github.com/rayon-rs/rayon) support for
    parallel processing
  * `packed`: Makes [`Hex`](https://docs.rs/hexx/latest/hexx/hex/struct.Hex.html) `repr(C)`, useful to use it
@@ -217,6 +220,7 @@
  - [`HexagonalMap<T>`](https://docs.rs/hexx/latest/hexx/storage/hexagonal/struct.HexagonalMap.html)
  - [`HexModMap<T>`](https://docs.rs/hexx/latest/hexx/storage/hexmod/struct.HexModMap.html)
  - [`RombusMap<T>`](https://docs.rs/hexx/latest/hexx/storage/rombus/struct.RombusMap.html)
+ - [`RectMap<T>`](https://docs.rs/hexx/latest/hexx/storage/rect/struct.RectMap.html)
 
  ## Procedural meshes
 

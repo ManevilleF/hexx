@@ -2,6 +2,46 @@
 
 ## [Unreleased]
 
+### Dependencies
+
+* Bumped `glam` to 0.33 (#248)
+* Bumped `bevy_reflect`, `bevy_platform` and `bevy_ecs` optional dependencies to 0.20 (#248)
+* Bumped `bevy` dev-dependency to 0.20 (#248)
+* Bumped `bevy-inspector-egui` dev-dependency to 0.38 (#248)
+
+### Mesh generation
+
+* (**BREAKING**) `HeightMapMeshBuilder` closure options no longer require `'static` closures, allowing to borrow local data. The builder has a new `'c` lifetime parameter (#248)
+* (**BREAKING**) `HeightMapMeshBuilder::with_default_height` no longer overrides `with_fringe_heights`, which now always takes precedence (#248)
+* (**BREAKING**) `MeshInfo::with_scale` now corrects normals for non uniform scales, which affects the `with_scale` option of all mesh builders (#248)
+* Added `MeshInfo::cheap_hexagonal_column_at` for a custom vertical range (#248)
+* Fixed `HeightMapMeshBuilder` side quads being offset twice by `HexLayout::origin` (once with `center_aligned`) (#248)
+* Fixed `HeightMapMeshBuilder` side quad normals pointing away from the world origin instead of their column (#248)
+* Fixed `HeightMapMeshBuilder` side quads having invalid UVs when all heights are equal (#248)
+* Fixed `Quad::new` producing NaN normals when its corners sum to zero (#248)
+* `HeightMapMeshBuilder` computes hexagon edge corners once per build (#248)
+
+### Storage
+
+* (**BREAKING**) Renamed `RectMetadata::build_default_parralel` to `RectMetadata::build_default_parallel` (#248)
+* (**BREAKING**) `RombusMap::new`, `RombusMap::new_parallel` and `RectMap` construction now panic when the element count overflows `u32` instead of silently wrapping (#248)
+* Added `HexStore` default methods (#248):
+  * `contains()`
+  * `replace()`
+* `RectMetadata` is now `Copy` (#248)
+* `WrapStrategy` implements `facet::Facet` (#248)
+
+### Misc
+
+* Added `Hex::range_count_usize` (#248)
+* Fixed `HexBounds::hex_count` and `Hex::range` lengths overflowing `u32` for large radiuses (#248)
+* Fixed `shapes::{parallelogram, pointy_rectangle, flat_rectangle, rombus}` iterator lengths for reversed and large bounds (#248)
+* Improved documentation (#248):
+  * `MeshInfo` `u16` index limit and `HeightMapMeshBuilder` chunking
+  * `HexStore` implementors and dense storage maximum sizes
+  * `Hex::range_count` overflow threshold and `Hex::as_u64` sort order
+  * `facet` feature coverage
+
 ## 0.25.0
 
 * rename `siwzzle` to `swizzle` (#245)

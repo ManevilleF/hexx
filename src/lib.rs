@@ -28,9 +28,10 @@
 //! * `serde`: Enables [serde](https://github.com/serde-rs/serde) support for
 //!   most types
 //! * `facet`: Enables [facet](https://github.com/facet-rs/facet) support for
-//!   most types. Types with `glam` fields (such as [`HexLayout`],
-//!   [`RectMetadata`](storage::RectMetadata) and `UVOptions`) are *not*
-//!   covered, as `facet` has no `glam` integration
+//!   most types. Types with `glam` fields (such as
+//!   [`HexLayout`](crate::layout::HexLayout),
+//!   [`RectMetadata`](crate::storage::rect::RectMetadata) and `UVOptions`) are
+//!   *not* covered, as `facet` has no `glam` integration
 //! * `rayon`: Enables [rayon](https://github.com/rayon-rs/rayon) support for
 //!   parallel processing
 //! * `packed`: Makes [`Hex`](crate::hex::Hex) `repr(C)`, useful to use it
