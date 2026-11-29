@@ -78,7 +78,7 @@
 //!
 //! ## Basic usage
 //!
-//!```rust
+//! ```rust
 //! use hexx::*;
 //!
 //! // Declare points in hexagonal spaces
@@ -107,7 +107,7 @@
 //! [`HexLayout`](crate::layout::HexLayout) is the bridge between your
 //! world/screen/pixel coordinate system and the hexagonal coordinates system.
 //!
-//!```rust
+//! ```rust
 //! use hexx::*;
 //!
 //! // Define your layout
@@ -226,10 +226,10 @@
 //!
 //! ### Usage in [Bevy](https://bevyengine.org/)
 //!
-//! If you want to integrate the procedural meshes in [bevy](bevyengine.org) you
+//! If you want to integrate the procedural meshes in [bevy](https://bevyengine.org) you
 //! may do it this way:
 //!
-//!```rust
+//! ```rust
 //! use bevy::{
 //!     asset::RenderAssetUsages, mesh::Indices, prelude::Mesh,
 //!     render::render_resource::PrimitiveTopology,

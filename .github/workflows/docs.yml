@@ -1,4 +1,4 @@
-name: Docs 
+name: Docs
 
 on:
   push:
@@ -6,9 +6,20 @@ on:
   pull_request:
     branches: [ main ]
 
+permissions:
+  contents: read
+
+# Cancel previous runs of the same PR or branch
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
 jobs:
   changelog-check:
     runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      pull-requests: read
     steps:
       - name: Enforce changelog
         uses: dangoslen/changelog-enforcer@v3
@@ -18,9 +29,14 @@ jobs:
   readme-check:
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
       - uses: dtolnay/rust-toolchain@stable
-      - name: install cargo-sync-readme
-        run: cargo install cargo-sync-readme
+      # Also caches `~/.cargo/bin`, so `cargo-rdme` is only rebuilt on updates
+      - uses: Swatinem/rust-cache@v2
+      - name: Install cargo-rdme
+        run: cargo install cargo-rdme
+      # Intralinks are resolved through rustdoc JSON, which needs a pinned nightly
+      - name: Install cargo-rdme intralinks toolchain
+        run: cargo rdme install-rust-toolchain-for-intralinks
       - name: Check README sync
-        run: cargo sync-readme --check
+        run: cargo rdme --check
