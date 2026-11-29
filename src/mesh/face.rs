@@ -53,7 +53,8 @@ impl Quad {
     /// * `top_height` - the top vertices Y value
     #[must_use]
     pub fn new([left, right]: [Vec2; 2], bottom_height: f32, top_height: f32) -> Self {
-        let normal = (left + right).normalize();
+        // `try_normalize()` avoids NaNs when both vertices are at the origin
+        let normal = (left + right).try_normalize().unwrap_or(Vec2::X);
         let normal = Vec3::new(normal.x, 0.0, normal.y);
         let positions = [
             Vec3::new(right.x, bottom_height, right.y),
@@ -86,12 +87,16 @@ impl Quad {
     ) -> Self {
         let delta = max_height - min_height;
         let mut quad = Self::new(sides, bottom_height, top_height);
-        let bottom_v = (bottom_height - min_height) / delta;
-        let top_v = (top_height - min_height) / delta;
-        quad.uvs[0][1] = bottom_v;
-        quad.uvs[1][1] = top_v;
-        quad.uvs[2][1] = top_v;
-        quad.uvs[3][1] = bottom_v;
+        // An empty or invalid range (e.g. a uniform heightmap) keeps the default
+        // `[0, 1]` UVs instead of producing infinite or NaN values
+        if delta > 0.0 {
+            let bottom_v = (bottom_height - min_height) / delta;
+            let top_v = (top_height - min_height) / delta;
+            quad.uvs[0][1] = bottom_v;
+            quad.uvs[1][1] = top_v;
+            quad.uvs[2][1] = top_v;
+            quad.uvs[3][1] = bottom_v;
+        }
         quad
     }
 }
