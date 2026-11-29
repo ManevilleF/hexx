@@ -3,9 +3,9 @@ use crate::{EdgeDirection, Hex, HexLayout, PlaneMeshBuilder, UVOptions, storage:
 use glam::{Quat, Vec3};
 use std::{ops::RangeInclusive, sync::Arc};
 
-type MapFringeHeightFn = dyn Fn(Hex) -> f32;
-type CapOptionsFn = dyn Fn(Hex) -> Option<FaceOptions>;
-type SideOptionsFn = dyn Fn(Hex, Hex) -> Option<FaceOptions>;
+type MapFringeHeightFn<'c> = dyn Fn(Hex) -> f32 + 'c;
+type CapOptionsFn<'c> = dyn Fn(Hex) -> Option<FaceOptions> + 'c;
+type SideOptionsFn<'c> = dyn Fn(Hex, Hex) -> Option<FaceOptions> + 'c;
 
 /// Builder struct to customize hex column heightmap mesh generation.
 ///
@@ -48,6 +48,18 @@ type SideOptionsFn = dyn Fn(Hex, Hex) -> Option<FaceOptions>;
 ///   typically in the case of a large heightmap which is divided in smaller
 ///   meshes and you wish for all those meshes to connect seamlessly
 ///
+/// # Chunking
+///
+/// Generated meshes use [`u16`] vertex indices (see
+/// [`MeshInfo::indices`](crate::mesh::MeshInfo::indices)), so a single mesh
+/// cannot exceed [`u16::MAX`] vertices. Large heightmaps should be *chunked*
+/// into several smaller meshes:
+/// * Iterate over sub-regions of the map, building one `MeshInfo` per chunk
+/// * Use [`Self::with_height_range`] to share a consistent UV range across
+///   chunks
+/// * Use [`Self::with_fringe_heights`] so adjacent chunks connect seamlessly
+///   at their shared borders
+///
 /// # Notes
 ///
 /// Transform operations (Scale, Rotate, Translate) through the methods
@@ -57,7 +69,7 @@ type SideOptionsFn = dyn Fn(Hex, Hex) -> Option<FaceOptions>;
 /// - Translate: [`Self::with_offset`]
 ///
 /// Are executed in that order, or **SRT**
-pub struct HeightMapMeshBuilder<'l, 'm, HeightMap> {
+pub struct HeightMapMeshBuilder<'l, 'm, 'c, HeightMap> {
     /// The hexagonal layout, used to compute vertex positions
     pub layout: &'l HexLayout,
     /// Optional custom range. Otherwise computed from `map` values
@@ -79,21 +91,24 @@ pub struct HeightMapMeshBuilder<'l, 'm, HeightMap> {
     pub rotation: Option<Quat>,
     /// If set to `true`, the mesh will ignore [`HexLayout::origin`]
     pub center_aligned: bool,
+    /// Default height used for missing neighbors when [`Self::fringe_heights`]
+    /// is not set (See [`Self::with_default_height`])
+    pub default_height: Option<f32>,
     /// Specifies the height for side quads to be generated at the fringe
     /// of the `map` (Map edge and potential holes in sparse maps).
     ///
     /// This function will be called on direct neighbors of map coordinates
     /// if that neighbor has no associated height in `map`
-    pub fringe_heights: Option<Arc<MapFringeHeightFn>>,
+    pub fringe_heights: Option<Arc<MapFringeHeightFn<'c>>>,
     /// Optional function pointer to specify custom [`FaceOptions`] for some
     /// top faces
-    pub custom_caps_options: Option<Arc<CapOptionsFn>>,
+    pub custom_caps_options: Option<Arc<CapOptionsFn<'c>>>,
     /// Optional function pointer to specify custom [`FaceOptions`] for some
     /// side quads.
-    pub custom_sides_options: Option<Arc<SideOptionsFn>>,
+    pub custom_sides_options: Option<Arc<SideOptionsFn<'c>>>,
 }
 
-impl<'l, 'm, HeightMap: HexStore<f32>> HeightMapMeshBuilder<'l, 'm, HeightMap> {
+impl<'l, 'm, 'c, HeightMap: HexStore<f32>> HeightMapMeshBuilder<'l, 'm, 'c, HeightMap> {
     /// Setup a new builder using the given `layout` and height `map`.
     ///
     /// # Arguments
@@ -117,6 +132,7 @@ impl<'l, 'm, HeightMap: HexStore<f32>> HeightMapMeshBuilder<'l, 'm, HeightMap> {
             scale: None,
             rotation: None,
             center_aligned: false,
+            default_height: None,
             fringe_heights: None,
             custom_caps_options: None,
             custom_sides_options: None,
@@ -229,7 +245,7 @@ impl<'l, 'm, HeightMap: HexStore<f32>> HeightMapMeshBuilder<'l, 'm, HeightMap> {
     #[inline]
     pub fn with_custom_cap_options(
         mut self,
-        func: impl Fn(Hex) -> Option<FaceOptions> + 'static,
+        func: impl Fn(Hex) -> Option<FaceOptions> + 'c,
     ) -> Self {
         self.custom_caps_options = Some(Arc::new(func));
         self
@@ -268,7 +284,7 @@ impl<'l, 'm, HeightMap: HexStore<f32>> HeightMapMeshBuilder<'l, 'm, HeightMap> {
     #[inline]
     pub fn with_custom_sides_options(
         mut self,
-        func: impl Fn(Hex, Hex) -> Option<FaceOptions> + 'static,
+        func: impl Fn(Hex, Hex) -> Option<FaceOptions> + 'c,
     ) -> Self {
         self.custom_sides_options = Some(Arc::new(func));
         self
@@ -286,11 +302,10 @@ impl<'l, 'm, HeightMap: HexStore<f32>> HeightMapMeshBuilder<'l, 'm, HeightMap> {
     /// * It is *recommended* to also call [`Self::with_height_range`] in this
     ///   case. As the returned fringe heights won't be used in UV remapping,
     ///   leading to inconsistent results
-    /// * This method will override or be overidden by
-    ///   [`Self::with_default_height`]
+    /// * This takes precedence over [`Self::with_default_height`]
     #[must_use]
     #[inline]
-    pub fn with_fringe_heights(mut self, func: impl Fn(Hex) -> f32 + 'static) -> Self {
+    pub fn with_fringe_heights(mut self, func: impl Fn(Hex) -> f32 + 'c) -> Self {
         self.fringe_heights = Some(Arc::new(func));
         self
     }
@@ -307,12 +322,11 @@ impl<'l, 'm, HeightMap: HexStore<f32>> HeightMapMeshBuilder<'l, 'm, HeightMap> {
     /// * It is *recommended* to also call [`Self::with_height_range`] in this
     ///   case. As this `default_height` won't be used in UV remapping, leading
     ///   to inconsistent results
-    /// * This method will override or be overidden by
-    ///   [`Self::with_fringe_heights`]
+    /// * [`Self::with_fringe_heights`] takes precedence over this value
     #[must_use]
     #[inline]
-    pub fn with_default_height(mut self, default_height: f32) -> Self {
-        self.fringe_heights = Some(Arc::new(move |_| default_height));
+    pub const fn with_default_height(mut self, default_height: f32) -> Self {
+        self.default_height = Some(default_height);
         self
     }
 
@@ -338,6 +352,11 @@ impl<'l, 'm, HeightMap: HexStore<f32>> HeightMapMeshBuilder<'l, 'm, HeightMap> {
             ],
         };
 
+        // Hoisted out of the loop: edge corners relative to the hex center.
+        // Side quads are built around the center (so `Quad::new` computes
+        // outward normals) and then offset to the hex position
+        let edge_corners = self.layout.center_aligned_edge_corners();
+
         for (hex, &height) in self.map.iter() {
             if let Some(opts) = self.top_face_options {
                 // Maybe custom options
@@ -358,7 +377,9 @@ impl<'l, 'm, HeightMap: HexStore<f32>> HeightMapMeshBuilder<'l, 'm, HeightMap> {
                 mesh.merge_with(plane.build());
             }
             if let Some(side_opts) = self.side_options {
-                let corners = self.layout.hex_edge_corners(hex);
+                // Like the caps, the layout origin is applied once at the end
+                let center = self.layout.hex_to_center_aligned_world_pos(hex);
+                let center = Vec3::new(center.x, 0.0, center.y);
                 for dir in EdgeDirection::ALL_DIRECTIONS {
                     let neighbor = hex + dir;
                     let opt_height = self.map.get(hex + dir).copied();
@@ -369,17 +390,20 @@ impl<'l, 'm, HeightMap: HexStore<f32>> HeightMapMeshBuilder<'l, 'm, HeightMap> {
                         .and_then(|f| f(hex, neighbor))
                         .unwrap_or(side_opts);
 
-                    let [a, b] = corners[dir.index() as usize];
-                    let Some(neighbor_height) =
-                        opt_height.or_else(|| self.fringe_heights.as_ref().map(|f| f(neighbor)))
-                    else {
+                    let [a, b] = edge_corners[dir.index() as usize];
+                    let Some(neighbor_height) = opt_height.or_else(|| {
+                        self.fringe_heights
+                            .as_ref()
+                            .map(|f| f(neighbor))
+                            .or(self.default_height)
+                    }) else {
                         continue;
                     };
                     if neighbor_height >= height {
                         continue;
                     }
                     let quad = Quad::new_bounded([a, b], neighbor_height, height, [min, max]);
-                    mesh.merge_with(quad.apply_options(&side_opts));
+                    mesh.merge_with(quad.apply_options(&side_opts).with_offset(center));
                 }
             }
         }
