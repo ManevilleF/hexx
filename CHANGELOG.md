@@ -2,6 +2,8 @@
 
 ## [Unreleased]
 
+## 0.26.0
+
 ### Dependencies
 
 * Bumped `glam` to 0.33 (#248)
