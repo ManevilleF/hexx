@@ -40,7 +40,7 @@ bevy_platform = ["dep:bevy_platform"]
 bevy_ecs = ["dep:bevy_ecs"]
 
 [dependencies]
-glam = "0.33"
+glam = "0.34"
 
 [dependencies.rayon]
 version = "1.11"
