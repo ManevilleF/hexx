@@ -33,6 +33,9 @@
 
 ### Misc
 
+* Replaced `cargo-sync-readme` with `cargo-rdme` for README generation (#249)
+* Rewrote `CONTRIBUTING.md` (#249)
+* Updated CI workflows and added Dependabot (#249)
 * Added `Hex::range_count_usize` (#248)
 * Fixed `HexBounds::hex_count` and `Hex::range` lengths overflowing `u32` for large radiuses (#248)
 * Fixed `shapes::{parallelogram, pointy_rectangle, flat_rectangle, rombus}` iterator lengths for reversed and large bounds (#248)
