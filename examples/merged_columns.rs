@@ -73,8 +73,8 @@ fn setup_grid(
         scale: settings.hex_size,
         ..default()
     };
-    // Materials shouldn't be added to assets every time, this is just to keep the
-    // example simple
+    // Materials shouldn't be added to assets every time, this is just to keep
+    // the example simple
     let materials = COLORS.map(|c| materials.add(c));
 
     let map_entity = commands

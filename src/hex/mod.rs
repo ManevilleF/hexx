@@ -942,8 +942,8 @@ impl Hex {
         }
         // The two directions to apply
         let [dir_a, dir_b] = dirs;
-        // The amount of `da` is the distance between `delta` and the full projection of
-        // `db`
+        // The amount of `da` is the distance between `delta` and the full
+        // projection of `db`
         let proj_b = dir_b * count;
         let ca = proj_b.distance_to(delta);
 

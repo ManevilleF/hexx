@@ -87,8 +87,8 @@ impl Quad {
     ) -> Self {
         let delta = max_height - min_height;
         let mut quad = Self::new(sides, bottom_height, top_height);
-        // An empty or invalid range (e.g. a uniform heightmap) keeps the default
-        // `[0, 1]` UVs instead of producing infinite or NaN values
+        // An empty or invalid range (e.g. a uniform heightmap) keeps the
+        // default `[0, 1]` UVs instead of producing infinite or NaN values
         if delta > 0.0 {
             let bottom_v = (bottom_height - min_height) / delta;
             let top_v = (top_height - min_height) / delta;

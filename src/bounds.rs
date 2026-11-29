@@ -167,11 +167,12 @@ impl FromIterator<Hex> for HexBounds {
         };
 
         // This algorithm is broken into two parts:
-        // 1. Calculate the minimum size of the hexagon that can contain all the hexes
+        // 1. Calculate the minimum size of the hexagon that can contain all the
+        //    hexes
         // 2. Position the center of the hexagon
 
-        // Step 1: Calculate the size of the hexagon that can contain all the hexes
-        // We need to find the min and max for each axis
+        // Step 1: Calculate the size of the hexagon that can contain all the
+        // hexes We need to find the min and max for each axis
 
         // We can use the first hex as a starting point
         let mut max = first.as_ivec3();

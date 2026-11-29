@@ -57,8 +57,8 @@ type SideOptionsFn<'c> = dyn Fn(Hex, Hex) -> Option<FaceOptions> + 'c;
 /// * Iterate over sub-regions of the map, building one `MeshInfo` per chunk
 /// * Use [`Self::with_height_range`] to share a consistent UV range across
 ///   chunks
-/// * Use [`Self::with_fringe_heights`] so adjacent chunks connect seamlessly
-///   at their shared borders
+/// * Use [`Self::with_fringe_heights`] so adjacent chunks connect seamlessly at
+///   their shared borders
 ///
 /// # Notes
 ///

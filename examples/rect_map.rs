@@ -91,9 +91,9 @@ fn setup(
     //     meta: RectMetadata::from_half_size(UVec2::new(8, 4))
     //         .with_offset_mode(OffsetHexMode::Odd)
     //         .with_orientation(HexOrientation::Pointy)
-    //         .with_wrap_strategies([WrapStrategy::Cycle, WrapStrategy::Clamp]),
-    //     layout: HexLayout::pointy().with_hex_size(30.0),
-    // });
+    //         .with_wrap_strategies([WrapStrategy::Cycle,
+    // WrapStrategy::Clamp]),     layout:
+    // HexLayout::pointy().with_hex_size(30.0), });
     commands.insert_resource(RectMapConfig {
         orientation: HexOrientation::Pointy,
         hex_size: 30.0,

@@ -380,7 +380,8 @@ mod tests {
     #[test]
     #[cfg(target_pointer_width = "64")]
     fn huge_shape_len_does_not_overflow() {
-        // 200_001^2 elements: overflows `i32`, fits `usize` (iterators are lazy)
+        // 200_001^2 elements: overflows `i32`, fits `usize` (iterators are
+        // lazy)
         let expected = 200_001_usize * 200_001;
         let min = Hex::splat(-100_000);
         let max = Hex::splat(100_000);

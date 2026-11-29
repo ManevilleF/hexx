@@ -95,7 +95,7 @@ impl<T> HexagonalMap<T> {
         let bounds = HexBounds::new(center, radius);
         let range = radius as i32;
         let inner = (-range..=range)
-            .map(|y| Self::_compute_inner_row(y, center, range, &mut values))
+            .map(|y| Self::__compute_inner_row(y, center, range, &mut values))
             .collect();
         Self {
             inner,
@@ -133,7 +133,7 @@ impl<T> HexagonalMap<T> {
         let range = radius as i32;
         let inner = (-range..=range)
             .into_par_iter()
-            .map(|y| Self::_compute_inner_row(y, center, range, &values))
+            .map(|y| Self::__compute_inner_row(y, center, range, &values))
             .collect();
         Self {
             inner,
@@ -141,7 +141,7 @@ impl<T> HexagonalMap<T> {
         }
     }
 
-    fn _compute_inner_row(
+    fn __compute_inner_row(
         row: i32,
         center: Hex,
         range: i32,

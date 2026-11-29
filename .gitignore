@@ -9,3 +9,4 @@ Cargo.lock
 
 **/*.DS_Store
 .zed
+.scratch/

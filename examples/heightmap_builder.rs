@@ -101,7 +101,7 @@ fn show_ui(world: &mut World) {
                 .layer_id(egui::LayerId::background())
                 .max_rect(ctx.viewport_rect()),
         );
-        egui::Panel::left("Mesh settings").show_inside(&mut viewport_ui, |ui| {
+        egui::Panel::left("Mesh settings").show(&mut viewport_ui, |ui| {
             ui.heading("Global");
             egui::Grid::new("Grid").num_columns(2).show(ui, |ui| {
                 ui.label("Range");
