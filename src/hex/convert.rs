@@ -85,6 +85,10 @@ impl Hex {
     /// key, or for saving in a binary format. Intended to be used with
     /// [`Hex::from_u64`].
     ///
+    /// Sorting by the packed value compares `x` first, then `y`, on their raw
+    /// bits: negative coordinates sort *after* positive ones. This is a
+    /// deterministic total order, not a numeric or spatial one.
+    ///
     /// # Example
     ///
     /// ```
