@@ -6,88 +6,86 @@ on:
   pull_request:
     branches: [ main ]
 
+permissions:
+  contents: read
+
+# Cancel previous runs of the same PR or branch
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
 env:
   CARGO_TERM_COLOR: always
   CARGO_INCREMENTAL: 0 # CI builds from scratch
 
 jobs:
-  build:
-    runs-on: ubuntu-latest
-    steps:
-      - uses: actions/checkout@v4
-      - uses: dtolnay/rust-toolchain@stable
-      - name: build
-        run: cargo build --verbose
-      - name: build with all features
-        run: cargo build --all-features --verbose
-      - name: build without default features
-        run: cargo build --no-default-features --verbose
-
-  examples:
-    needs: [ build, fmt ]
-    runs-on: ubuntu-latest
-    steps:
-      - uses: actions/checkout@v4
-      - uses: dtolnay/rust-toolchain@stable
-      - name: build examples
-        run: cargo build --examples --verbose
-
-  tests:
-    needs: [ build, fmt ]
-    runs-on: ubuntu-latest
-    steps:
-      - uses: actions/checkout@v4
-      - uses: dtolnay/rust-toolchain@stable
-      - name: Run tests
-        run: cargo test --tests --all-features
-
-  doctest:
-    needs: [ build, fmt ]
-    runs-on: ubuntu-latest
-    steps:
-      - uses: actions/checkout@v4
-      - uses: dtolnay/rust-toolchain@stable
-      - name: Run doctests
-        run: cargo test --doc --all-features
-
   fmt:
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
+      # Nightly is required by the unstable options in `.rustfmt.toml`
       - uses: dtolnay/rust-toolchain@nightly
         with:
-          components: "rustfmt"
-      - name: Check Formatting
+          components: rustfmt
+      - name: Check formatting
         run: cargo fmt --all -- --check
 
-  clippy:
-    needs: [ build, fmt ]
-    strategy:
-      matrix:
-        version:
-          - stable
-          # - 1.74.1 # MSRV
+  build:
+    needs: fmt
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
+      - uses: dtolnay/rust-toolchain@stable
+      - uses: Swatinem/rust-cache@v2
+      - name: Build
+        run: cargo build
+      - name: Build with all features
+        run: cargo build --all-features
+      - name: Build without default features
+        run: cargo build --no-default-features
+      # Examples and benches declare `required-features`, they are skipped
+      # without `--all-features`
+      - name: Build examples
+        run: cargo build --examples --all-features
+      - name: Check benches
+        run: cargo check --benches --all-features
+
+  clippy:
+    needs: fmt
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
       - uses: dtolnay/rust-toolchain@stable
         with:
-          toolchain: ${{ matrix.version }}
           components: clippy
-      - name: Run clippy default check
+      - uses: Swatinem/rust-cache@v2
+      - name: Clippy default features
         run: cargo clippy --all -- -D warnings
-      - name: Run clippy all features check
+      - name: Clippy all features
         run: cargo clippy --all-features --all -- -D warnings
-      - name: Run clippy no default features check
+      - name: Clippy without default features
         run: cargo clippy --no-default-features --all -- -D warnings
-      - name: Run clippy on examples
+      - name: Clippy examples
         run: cargo clippy --all-features --examples -- -D warnings
 
-  rustdoc:
-    needs: [ build, fmt ]
+  tests:
+    needs: fmt
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
       - uses: dtolnay/rust-toolchain@stable
+      - uses: Swatinem/rust-cache@v2
+      - name: Run tests
+        run: cargo test --tests --all-features
+      - name: Run doctests
+        run: cargo test --doc --all-features
+
+  rustdoc:
+    needs: fmt
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: dtolnay/rust-toolchain@stable
+      - uses: Swatinem/rust-cache@v2
       - name: Run rustdoc
         run: cargo rustdoc --all-features -- -D warnings
