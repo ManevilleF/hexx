@@ -182,7 +182,7 @@ fn respawn_map(
 
     let layout = HexLayout::new(config.orientation).with_hex_size(config.hex_size);
 
-    let map: RectMap<Entity> = meta.clone().build(|hex| {
+    let map: RectMap<Entity> = meta.build(|hex| {
         let mut pos = layout.hex_to_world_pos(hex).xyy();
         pos[2] = 0.0;
 
