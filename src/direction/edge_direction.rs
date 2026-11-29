@@ -208,7 +208,6 @@ impl EdgeDirection {
     pub const ALL_DIRECTIONS: [Self; 6] = [Self(0), Self(1), Self(2), Self(3), Self(4), Self(5)];
 
     /// Iterates through all directions in clockwise order
-    #[must_use]
     pub fn iter() -> impl ExactSizeIterator<Item = Self> {
         Self::ALL_DIRECTIONS.into_iter()
     }

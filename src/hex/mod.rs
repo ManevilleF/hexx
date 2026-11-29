@@ -56,6 +56,8 @@ use std::{
 ///    [`Self::to_offset_coordinates`]
 ///  * Doubled: use [`Self::from_doubled_coordinates`] and
 ///    [`Self::to_doubled_coordinates`]
+///  * Compact keys: use [`Self::as_u64`] and [`Self::from_u64`] to pack/unpack
+///    into a [`u64`], which can also be used as a deterministic sort key
 ///
 /// [comparison]: https://www.redblobgames.com/grids/hexagons/#coordinates-comparison
 /// [axial]: https://www.redblobgames.com/grids/hexagons/#coordinates-axial
@@ -886,7 +888,6 @@ impl Hex {
     }
 
     #[expect(clippy::cast_precision_loss)]
-    #[must_use]
     /// Computes all coordinates in a line from `self` to `other`.
     ///
     /// # Example
@@ -911,7 +912,6 @@ impl Hex {
     }
 
     #[expect(clippy::cast_sign_loss)]
-    #[must_use]
     /// Computes all coordinate in a two segment rectiline path from `self` to
     /// `other`
     ///
@@ -942,8 +942,8 @@ impl Hex {
         }
         // The two directions to apply
         let [dir_a, dir_b] = dirs;
-        // The amount of `da` is the distance between `delta` and the full projection of
-        // `db`
+        // The amount of `da` is the distance between `delta` and the full
+        // projection of `db`
         let proj_b = dir_b * count;
         let ca = proj_b.distance_to(delta);
 
@@ -976,7 +976,6 @@ impl Hex {
     }
 
     #[expect(clippy::cast_possible_wrap)]
-    #[must_use]
     /// Retrieves all [`Hex`] around `self` in a given `range`.
     /// The number of returned coordinates is equal to `Hex::range_count(range)`
     ///
@@ -998,12 +997,11 @@ impl Hex {
                 let y_max = min(radius, radius - x);
                 (y_min..=y_max).map(move |y| self.const_add(Self::new(x, y)))
             }),
-            count: Self::range_count(range) as usize,
+            count: Self::range_count_usize(range),
         }
     }
 
     #[doc(alias = "excluding_range")]
-    #[must_use]
     /// Retrieves all [`Hex`] around `self` in a given `range` except `self`.
     /// The number of returned coordinates is equal to
     /// `Hex::range_count(range) - 1`
@@ -1150,6 +1148,12 @@ impl Hex {
     #[must_use]
     /// Counts how many coordinates there are in the given `range`
     ///
+    /// # Panics
+    ///
+    /// The result overflows `u32` for `range >= 37_837`: this panics in debug
+    /// builds and wraps in release builds. Use [`Self::range_count_usize`] for
+    /// larger ranges.
+    ///
     /// # Example
     ///
     /// ```rust
@@ -1158,6 +1162,22 @@ impl Hex {
     /// assert_eq!(Hex::range_count(0), 1);
     /// ```
     pub const fn range_count(range: u32) -> u32 {
+        3 * range * (range + 1) + 1
+    }
+
+    /// Counts how many coordinates there are in the given `range`, using
+    /// `usize` math. Counterpart of [`Self::range_count`] which doesn't
+    /// overflow for any `u32` range on 64-bit targets
+    ///
+    /// # Example
+    ///
+    /// ```rust
+    /// # use hexx::*;
+    /// assert_eq!(Hex::range_count_usize(15), 721);
+    /// ```
+    #[must_use]
+    pub const fn range_count_usize(range: u32) -> usize {
+        let range = range as usize;
         3 * range * (range + 1) + 1
     }
 

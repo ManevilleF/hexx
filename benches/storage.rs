@@ -170,7 +170,7 @@ pub fn rect_map_benchmark(c: &mut Criterion) {
             meta.iter_hex().map(|hex| (hex, get_value(hex))).collect();
         let bevy_hash_map: bevy_platform::collections::HashMap<_, _> =
             meta.iter_hex().map(|hex| (hex, get_value(hex))).collect();
-        let rect_map = meta.clone().build(get_value);
+        let rect_map = meta.build(get_value);
         group.bench_with_input(BenchmarkId::new("std::HashMap_get", dist), &dist, |b, _| {
             b.iter(|| {
                 for c in meta.iter_hex() {

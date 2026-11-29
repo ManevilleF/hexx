@@ -5,6 +5,17 @@
 //! * [`HexagonalMap`] is up to ~15x faster than a hash map
 //! * [`RombusMap`] is up to ~100x faster than a hash map
 //!
+//! # Maximum map sizes
+//!
+//! Dense storages allocate one element per coordinate:
+//! * [`RombusMap`] holds `rows * columns` elements
+//! * [`RectMap`] holds `dim.x * dim.y` elements
+//! * [`HexagonalMap`] and [`HexModMap`] hold
+//!   [`Hex::range_count(radius)`](crate::Hex::range_count) elements
+//!
+//! These element counts must fit in a `u32`: [`RombusMap`] and [`RectMap`]
+//! panic with an explicit message instead of silently wrapping.
+//!
 //! [this article]: https://www.redblobgames.com/grids/hexagons/#map-storage
 pub(crate) mod hexagonal;
 pub(crate) mod hexmod;
@@ -58,6 +69,8 @@ storage_impl!(RectMap<T>);
 /// Implemented for
 /// - [`HexagonalMap<T>`](HexagonalMap)
 /// - [`RombusMap<T>`](RombusMap)
+/// - [`HexModMap<T>`](HexModMap)
+/// - [`RectMap<T>`](RectMap)
 #[cfg_attr(
     not(feature = "bevy_platform"),
     doc = "- [`HashMap<Hex, T>`](std::collections::HashMap)"
@@ -101,6 +114,20 @@ pub trait HexStore<T> {
     fn iter_mut<'s>(&'s mut self) -> impl ExactSizeIterator<Item = (crate::Hex, &'s mut T)>
     where
         T: 's;
+
+    /// Returns `true` if the storage contains a value associated with `hex`.
+    #[inline]
+    #[must_use]
+    fn contains(&self, hex: crate::Hex) -> bool {
+        self.get(hex).is_some()
+    }
+
+    /// Replaces the stored value associated with `hex` with `value`, returning
+    /// the old value. Does nothing and returns `None` if `hex` is out of bounds
+    #[inline]
+    fn replace(&mut self, hex: crate::Hex, value: T) -> Option<T> {
+        self.get_mut(hex).map(|slot| std::mem::replace(slot, value))
+    }
 }
 
 impl<T, S: std::hash::BuildHasher> HexStore<T> for std::collections::HashMap<crate::Hex, T, S> {

@@ -1,7 +1,6 @@
 use super::{EdgeDirection, Hex, VertexDirection, iter::ExactSizeHexIterator};
 
 impl Hex {
-    #[must_use]
     #[expect(clippy::cast_possible_wrap)]
     /// Retrieves one [`Hex`] ring around `self` in a given `range`.
     /// The returned coordinates start from `start_dir` and loop counter
@@ -44,7 +43,6 @@ impl Hex {
         ExactSizeHexIterator { iter, count }
     }
 
-    #[must_use]
     /// Retrieves one [`Hex`] ring around `self` in a given `range`.
     /// The returned coordinates start from [`EdgeDirection::default`]
     /// and loop around `self` counter clockwise.
@@ -101,7 +99,6 @@ impl Hex {
         range.map(move |r| self.custom_ring(r, start_dir, clockwise).collect())
     }
 
-    #[must_use]
     /// Retrieves one [`Hex`] ring edge around `self` in a given `radius` and
     /// `direction`. The returned coordinates are sorted counter clockwise
     /// unless `clockwise` is set to `true`.
@@ -148,7 +145,6 @@ impl Hex {
         }
     }
 
-    #[must_use]
     /// Retrieves one [`Hex`] ring edge around `self` in a given `radius` and
     /// `direction`. The returned coordinates are sorted counter clockwise
     /// around `self`.
@@ -241,7 +237,6 @@ impl Hex {
     /// `self` unless `clockwise` is set to `true`.
     ///
     /// See also [`Self::custom_ring_edges`] and [`Self::wedge_to`]
-    #[must_use]
     pub fn custom_wedge_to(
         self,
         rhs: Self,
@@ -257,7 +252,6 @@ impl Hex {
     /// counter clockwise around `self` unless `clockwise` is set to `true`.
     ///
     /// See also [`Self::custom_wedge`] and [`Self::full_wedge`]
-    #[must_use]
     pub fn custom_full_wedge(
         self,
         range: u32,
@@ -304,7 +298,6 @@ impl Hex {
     /// The returned edges coordinates are sorted counter clockwise.
     ///
     /// See also [`Self::custom_ring_edges`] and [`Self::custom_wedge_to`]
-    #[must_use]
     pub fn wedge_to(self, rhs: Self) -> impl ExactSizeIterator<Item = Self> {
         self.custom_wedge_to(rhs, false)
     }
@@ -314,7 +307,6 @@ impl Hex {
     /// counter clockwise around `self`.
     ///
     /// See also [`Self::custom_full_wedge`] and [`Self::wedge`]
-    #[must_use]
     pub fn full_wedge(
         self,
         range: u32,

@@ -93,7 +93,7 @@ impl HexBounds {
     #[doc(alias = "len")]
     /// Returns the number of hexagons in bounds
     pub const fn hex_count(&self) -> usize {
-        Hex::range_count(self.radius) as usize
+        Hex::range_count_usize(self.radius)
     }
 
     #[must_use]
@@ -106,7 +106,6 @@ impl HexBounds {
     }
 
     #[doc(alias = "all_items")]
-    #[must_use]
     /// Returns an iterator with all the coordinates in bounds
     pub fn all_coords(self) -> impl ExactSizeIterator<Item = Hex> {
         self.center.range(self.radius)
@@ -168,11 +167,12 @@ impl FromIterator<Hex> for HexBounds {
         };
 
         // This algorithm is broken into two parts:
-        // 1. Calculate the minimum size of the hexagon that can contain all the hexes
+        // 1. Calculate the minimum size of the hexagon that can contain all the
+        //    hexes
         // 2. Position the center of the hexagon
 
-        // Step 1: Calculate the size of the hexagon that can contain all the hexes
-        // We need to find the min and max for each axis
+        // Step 1: Calculate the size of the hexagon that can contain all the
+        // hexes We need to find the min and max for each axis
 
         // We can use the first hex as a starting point
         let mut max = first.as_ivec3();

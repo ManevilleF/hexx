@@ -90,10 +90,17 @@ impl<T> RombusMap<T> {
     /// let map = RombusMap::new(Hex::ZERO, 5, 10, |coord| coord.length());
     /// assert_eq!(map[hex(1, 0)], 1);
     /// ```
+    ///
+    /// # Panics
+    ///
+    /// Panics if `rows * columns` overflows `u32`
     #[must_use]
     #[expect(clippy::cast_possible_wrap)]
     pub fn new(origin: Hex, rows: u32, columns: u32, mut values: impl FnMut(Hex) -> T) -> Self {
-        let mut inner = Vec::with_capacity((rows * columns) as usize);
+        let capacity = rows
+            .checked_mul(columns)
+            .expect("`rows * columns` overflows `u32`");
+        let mut inner = Vec::with_capacity(capacity as usize);
         for y in 0..rows {
             for x in 0..columns {
                 let p = origin.const_add(Hex::new(x as i32, y as i32));
@@ -128,6 +135,10 @@ impl<T> RombusMap<T> {
     /// let map = RombusMap::new(Hex::ZERO, 5, 10, |coord| coord.length());
     /// assert_eq!(map[hex(1, 0)], 1);
     /// ```
+    ///
+    /// # Panics
+    ///
+    /// Panics if `rows * columns` overflows `u32`
     #[must_use]
     #[cfg(feature = "rayon")]
     #[expect(clippy::cast_possible_wrap)]
@@ -136,6 +147,10 @@ impl<T> RombusMap<T> {
         F: Fn(Hex) -> T + Send + Sync,
         T: Send,
     {
+        assert!(
+            rows.checked_mul(columns).is_some(),
+            "`rows * columns` overflows `u32`"
+        );
         let inner: Vec<_> = (0..rows)
             .into_par_iter()
             .flat_map(|y| {
@@ -261,6 +276,13 @@ mod tests {
     use std::collections::HashMap;
 
     use super::*;
+
+    #[test]
+    #[should_panic(expected = "overflows")]
+    fn new_size_overflow_panics() {
+        // `u32::MAX * 2` elements: must panic before allocating or wrapping
+        let _ = RombusMap::new(Hex::ZERO, u32::MAX, 2, |_| 0_u8);
+    }
 
     #[test]
     fn validity() {

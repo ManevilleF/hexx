@@ -59,7 +59,7 @@ pub struct RectMap<T> {
 /// assert_eq!(rect_hex_map.get(hex), Some(&0_i32));
 /// assert_eq!(rect_hex_map.wrapped_get(hex), &0_i32);
 /// ```
-#[derive(Debug, Clone)]
+#[derive(Debug, Clone, Copy)]
 #[cfg_attr(feature = "serde", derive(serde::Serialize, serde::Deserialize))]
 #[cfg_attr(feature = "bevy_reflect", derive(bevy_reflect::Reflect))]
 pub struct RectMetadata {
@@ -84,7 +84,9 @@ pub struct RectMetadata {
 /// [`RectMap::wrapped_get_mut`]
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 #[cfg_attr(feature = "serde", derive(serde::Serialize, serde::Deserialize))]
+#[cfg_attr(feature = "facet", derive(facet::Facet))]
 #[cfg_attr(feature = "bevy_reflect", derive(bevy_reflect::Reflect))]
+#[repr(u8)]
 pub enum WrapStrategy {
     /// Clamp (offset) coordinate to `min` and `max - 1`
     ///
@@ -270,11 +272,10 @@ impl RectMetadata {
         RectMap::default_values(self)
     }
 
-    /// Builds map with default values using parallel processing with
-    /// `rayon`
+    /// Builds a [`RectMap`] filled with default values, in parallel
     #[cfg(feature = "rayon")]
     #[must_use]
-    pub fn build_default_parralel<T: Default + Send>(self) -> RectMap<T> {
+    pub fn build_default_parallel<T: Default + Send>(self) -> RectMap<T> {
         RectMap::default_values_parallel(self)
     }
 
@@ -425,21 +426,27 @@ impl RectMetadata {
     // Iteration
     // ================================
     /// total size of the map
+    ///
+    /// # Panics
+    ///
+    /// Panics if `dim.x * dim.y` overflows `u32`
     #[must_use]
     #[inline]
-    pub fn len(&self) -> usize {
-        self.dim.element_product() as usize
+    pub const fn len(&self) -> usize {
+        self.dim
+            .x
+            .checked_mul(self.dim.y)
+            .expect("`dim.x * dim.y` overflows `u32`") as usize
     }
 
     /// whether of not the map layout is empty
     #[must_use]
     #[inline]
-    pub fn is_empty(&self) -> bool {
+    pub const fn is_empty(&self) -> bool {
         self.len() == 0
     }
 
     /// iterator over the hexagonal coordinates in the map.
-    #[must_use]
     pub fn iter_hex(&self) -> impl ExactSizeIterator<Item = Hex> {
         (0..self.len()).map(|idx| self.idx_to_hex(idx))
     }
@@ -452,7 +459,6 @@ impl RectMetadata {
             .map(|idx| self.idx_to_hex(idx))
     }
     /// iterator over the offset coordinates in the map.
-    #[must_use]
     pub fn iter_offset(&self) -> impl ExactSizeIterator<Item = IVec2> {
         (0..self.len()).map(|idx| self.idx_to_ij(idx))
     }
@@ -668,7 +674,7 @@ impl<T> HexStore<T> for RectMap<T> {
     where
         T: 's,
     {
-        let meta = self.meta.clone();
+        let meta = self.meta; // `RectMetadata` is `Copy`
         self.values_mut().enumerate().map(move |(i, value)| {
             let hex = meta.idx_to_hex(i);
             (hex, value)
@@ -820,6 +826,24 @@ mod half_size_test {
                 assert_eq!(h.x * 1000 + h.y, *v);
             }
         }
+    }
+}
+
+#[cfg(test)]
+mod size_test {
+    use super::*;
+
+    #[test]
+    #[should_panic(expected = "overflows")]
+    fn len_overflow_panics() {
+        let meta = RectMetadata::from_start_dim(IVec2::ZERO, UVec2::new(u32::MAX, 2));
+        let _ = meta.len();
+    }
+
+    #[test]
+    fn max_u32_len_is_accepted() {
+        let meta = RectMetadata::from_start_dim(IVec2::ZERO, UVec2::new(u32::MAX, 1));
+        assert_eq!(meta.len(), u32::MAX as usize);
     }
 }
 

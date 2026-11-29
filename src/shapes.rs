@@ -32,22 +32,28 @@ impl Parallelogram {
         Self { min, max }
     }
     /// Generates a [`parallelogram`] with the shape parameters
-    #[must_use]
     #[inline]
     pub fn coords(self) -> impl ExactSizeIterator<Item = Hex> {
         parallelogram(self.min, self.max)
     }
 }
 
+/// Number of coordinates in the inclusive `[x_min, x_max] x [y_min, y_max]`
+/// rectangle: `0` if either range is empty, saturating at `usize::MAX`
+fn rect_count([x_min, x_max]: [i32; 2], [y_min, y_max]: [i32; 2]) -> usize {
+    let len = |min: i32, max: i32| (i64::from(max) - i64::from(min) + 1).max(0);
+    len(x_min, x_max)
+        .checked_mul(len(y_min, y_max))
+        .and_then(|count| usize::try_from(count).ok())
+        .unwrap_or(usize::MAX)
+}
+
 /// Generates a parallelogram layout from `min` to `max`
-#[must_use]
-#[expect(clippy::cast_sign_loss)]
 pub fn parallelogram(min: Hex, max: Hex) -> impl ExactSizeIterator<Item = Hex> {
-    let dist = (max.x.saturating_sub(min.x) + 1) * (max.y.saturating_sub(min.y) + 1);
     ExactSizeHexIterator {
         iter: (min.x()..=max.x())
             .flat_map(move |x| (min.y()..=max.y()).map(move |y| Hex::new(x, y))),
-        count: dist as usize,
+        count: rect_count([min.x, max.x], [min.y, max.y]),
     }
 }
 
@@ -79,7 +85,6 @@ impl Triangle {
     }
 
     /// Generates a [`triangle`] with the shape parameters
-    #[must_use]
     #[inline]
     pub fn coords(self) -> impl ExactSizeIterator<Item = Hex> {
         triangle(self.size)
@@ -91,7 +96,6 @@ impl Triangle {
 ///
 /// To offset the map, apply the offset to each `Item` of the returned iterator
 #[expect(clippy::cast_possible_wrap)]
-#[must_use]
 pub fn triangle(size: u32) -> impl ExactSizeIterator<Item = Hex> {
     ExactSizeHexIterator {
         iter: (0..=size)
@@ -133,14 +137,12 @@ impl Hexagon {
     }
     /// Generates a [`hexagon`] with the shape parameters
     #[inline]
-    #[must_use]
     pub fn coords(self) -> impl ExactSizeIterator<Item = Hex> {
         hexagon(self.center, self.radius)
     }
 }
 
 /// Generates an hexagonal layout around `center` with a custom `radius`.
-#[must_use]
 pub fn hexagon(center: Hex, radius: u32) -> impl ExactSizeIterator<Item = Hex> {
     center.range(radius)
 }
@@ -174,21 +176,19 @@ impl Default for Rombus {
 
 impl Rombus {
     /// Generates a [`rombus`] with the shape parameters
-    #[must_use]
     pub fn coords(self) -> impl ExactSizeIterator<Item = Hex> {
         rombus(self.origin, self.rows, self.columns)
     }
 }
 
 /// Generates a Rombus from `point` of `rows` in y and `columns` in `x`
-#[must_use]
 #[expect(clippy::cast_possible_wrap)]
 pub fn rombus(point: Hex, rows: u32, columns: u32) -> impl ExactSizeIterator<Item = Hex> {
     ExactSizeHexIterator {
         iter: (0..rows).flat_map(move |y| {
             (0..columns).map(move |x| point.const_add(Hex::new(x as i32, y as i32)))
         }),
-        count: (rows * columns) as usize,
+        count: usize::try_from(u64::from(rows) * u64::from(columns)).unwrap_or(usize::MAX),
     }
 }
 
@@ -226,7 +226,6 @@ impl Default for PointyRectangle {
 
 impl PointyRectangle {
     /// Generates a [`pointy_rectangle`] with the shape parameters
-    #[must_use]
     #[inline]
     pub fn coords(self) -> impl ExactSizeIterator<Item = Hex> {
         pointy_rectangle([self.left, self.right, self.top, self.bottom])
@@ -238,18 +237,15 @@ impl PointyRectangle {
 /// The function takes four offsets as `[left, right, top, bottom]`.
 /// The generations goes `left` to `right` and `top` to `bottom`, therefore
 /// `right` must be greater than `left` and `bottom` must be greater than `top`.
-#[must_use]
-#[expect(clippy::cast_sign_loss)]
 pub fn pointy_rectangle(
     [left, right, top, bottom]: [i32; 4],
 ) -> impl ExactSizeIterator<Item = Hex> {
-    let count = (right.saturating_sub(left) + 1) * (bottom.saturating_sub(top) + 1);
     ExactSizeHexIterator {
         iter: (top..=bottom).flat_map(move |y| {
             let y_offset = y >> 1;
             ((left - y_offset)..=(right - y_offset)).map(move |x| Hex::new(x, y))
         }),
-        count: count as usize,
+        count: rect_count([left, right], [top, bottom]),
     }
 }
 
@@ -287,7 +283,6 @@ impl Default for FlatRectangle {
 
 impl FlatRectangle {
     /// Generates a [`flat_rectangle`] with the shape parameters
-    #[must_use]
     pub fn coords(self) -> impl ExactSizeIterator<Item = Hex> {
         flat_rectangle([self.left, self.right, self.top, self.bottom])
     }
@@ -298,16 +293,13 @@ impl FlatRectangle {
 /// The function takes four offsets as `[left, right, top, bottom]`.
 /// The generations goes `left` to `right` and `top` to `bottom`, therefore
 /// `right` must be greater than `left` and `bottom` must be greater than `top`.
-#[must_use]
-#[expect(clippy::cast_sign_loss)]
 pub fn flat_rectangle([left, right, top, bottom]: [i32; 4]) -> impl ExactSizeIterator<Item = Hex> {
-    let count = (right.saturating_sub(left) + 1) * (bottom.saturating_sub(top) + 1);
     ExactSizeHexIterator {
         iter: (left..=right).flat_map(move |x| {
             let x_offset = x >> 1;
             ((top - x_offset)..=(bottom - x_offset)).map(move |y| Hex::new(x, y))
         }),
-        count: count as usize,
+        count: rect_count([left, right], [top, bottom]),
     }
 }
 
@@ -366,6 +358,38 @@ mod tests {
                 }
             }
         }
+    }
+
+    #[test]
+    fn empty_shapes_have_zero_len() {
+        // Reversed bounds on one or both axes
+        let cases = [[5, 0, 5, 0], [0, 5, 5, 0], [5, 0, 0, 5]];
+        for bounds in cases {
+            let iter = pointy_rectangle(bounds);
+            assert_eq!(iter.len(), 0);
+            assert_eq!(iter.count(), 0);
+            let iter = flat_rectangle(bounds);
+            assert_eq!(iter.len(), 0);
+            assert_eq!(iter.count(), 0);
+        }
+        let iter = parallelogram(Hex::new(5, 5), Hex::ZERO);
+        assert_eq!(iter.len(), 0);
+        assert_eq!(iter.count(), 0);
+    }
+
+    #[test]
+    #[cfg(target_pointer_width = "64")]
+    fn huge_shape_len_does_not_overflow() {
+        // 200_001^2 elements: overflows `i32`, fits `usize` (iterators are
+        // lazy)
+        let expected = 200_001_usize * 200_001;
+        let min = Hex::splat(-100_000);
+        let max = Hex::splat(100_000);
+        assert_eq!(parallelogram(min, max).len(), expected);
+        let bounds = [-100_000, 100_000, -100_000, 100_000];
+        assert_eq!(pointy_rectangle(bounds).len(), expected);
+        assert_eq!(flat_rectangle(bounds).len(), expected);
+        assert_eq!(rombus(Hex::ZERO, u32::MAX, 2).len(), 2 * u32::MAX as usize);
     }
 
     #[test]
