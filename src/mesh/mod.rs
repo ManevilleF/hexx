@@ -102,6 +102,14 @@ impl FaceOptions {
 /// * [`Self::with_offset`] for a custom offset
 ///
 /// Otherwise you might end up with meshes at the same coordinates
+///
+/// # Index limits
+///
+/// Indices are stored as [`u16`], so a single `MeshInfo` cannot reference more
+/// than [`u16::MAX`] vertices. This is intentional: large meshes (such as big
+/// heightmaps) should be *chunked* into several `MeshInfo`s instead of relying
+/// on wider indices. See the "Chunking" section on
+/// [`HeightMapMeshBuilder`](crate::mesh::heightmap_builder::HeightMapMeshBuilder).
 pub struct MeshInfo {
     /// All vertices positions information (`Vertex_Position` attribute)
     pub vertices: Vec<Vec3>,
@@ -136,11 +144,21 @@ impl MeshInfo {
         self
     }
 
-    /// Returns a new [`MeshInfo`] but with `scale` applied to vertex positions
+    /// Returns a new [`MeshInfo`] but with `scale` applied to vertex positions.
+    ///
+    /// For non uniform scales, normals are transformed by the inverse scale so
+    /// they stay perpendicular to the scaled surfaces
     #[inline]
     #[must_use]
     pub fn with_scale(mut self, scale: Vec3) -> Self {
         self.vertices.iter_mut().for_each(|p| *p *= scale);
+        // Under a non uniform scale, normals must be transformed by the
+        // inverse scale (normal matrix) to stay perpendicular to the surface
+        if scale != Vec3::splat(scale.x) {
+            self.normals.iter_mut().for_each(|n| {
+                *n = (*n / scale).normalize_or_zero();
+            });
+        }
         self
     }
 
@@ -180,7 +198,10 @@ impl MeshInfo {
     ///
     /// # Panics
     ///
-    /// Will panic if there are more vertices than [`u16::MAX`]
+    /// Will panic if the merged mesh has more vertices than [`u16::MAX`].
+    ///
+    /// Note that merging grows the vertex count: prefer merging chunk-sized
+    /// meshes and split them again before exceeding the [`u16`] index limit.
     pub fn merge_with(&mut self, rhs: Self) {
         let indices_offset =
             u16::try_from(self.vertices.len()).expect("MeshInfo has too many vertices");
@@ -202,15 +223,31 @@ impl MeshInfo {
     /// for *convex hull* collision shapes.
     ///
     /// Prefer using [`ColumnMeshBuilder`] in most cases
+    ///
+    /// The column spans `[0.0, column_height]` on the Y axis. Use
+    /// [`Self::cheap_hexagonal_column_at`] for a custom vertical range
     #[must_use]
     pub fn cheap_hexagonal_column(layout: &HexLayout, hex: Hex, column_height: f32) -> Self {
+        Self::cheap_hexagonal_column_at(layout, hex, 0.0, column_height)
+    }
+
+    /// Same as [`Self::cheap_hexagonal_column`] but the column spans
+    /// `[base_height, top_height]` on the Y axis, honoring
+    /// [`HexLayout::origin`] and [`HexLayout::scale`] through `layout`
+    #[must_use]
+    pub fn cheap_hexagonal_column_at(
+        layout: &HexLayout,
+        hex: Hex,
+        base_height: f32,
+        top_height: f32,
+    ) -> Self {
         let center = layout.hex_to_world_pos(hex);
-        let center_top = Vec3::new(center.x, column_height, center.y);
+        let center_top = Vec3::new(center.x, top_height, center.y);
         let corners = layout.hex_corners(hex);
         let uvs = corners.map(UVOptions::wrap_uv);
         let (top_corners, bot_corners) = (
-            corners.map(|p| Vec3::new(p.x, column_height, p.y)),
-            corners.map(|p| Vec3::new(p.x, 0., p.y)),
+            corners.map(|p| Vec3::new(p.x, top_height, p.y)),
+            corners.map(|p| Vec3::new(p.x, base_height, p.y)),
         );
 
         let quad_normals = [
