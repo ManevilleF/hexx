@@ -141,7 +141,7 @@ features = ["html_reports"]
 rand = "0.10"
 bevy-inspector-egui = "0.38"
 bevy_egui = "0.43"
-approx = "0.5"
+approx = "0.7"
 
 
 [[example]]
