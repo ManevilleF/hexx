@@ -63,7 +63,10 @@ impl HexBounds {
     #[must_use]
     pub fn from_min_max(min: Hex, max: Hex) -> Self {
         let center = (min + max) / 2;
-        let radius = center.unsigned_distance_to(max);
+        // The division rounds, so one of the two can be further away
+        let radius = center
+            .unsigned_distance_to(min)
+            .max(center.unsigned_distance_to(max));
         Self { center, radius }
     }
 
@@ -283,6 +286,18 @@ mod tests {
         let bounds = HexBounds::new(Hex::new(-4, 23), 34);
         for h in bounds.all_coords() {
             assert!(bounds.is_in_bounds(h));
+        }
+    }
+
+    #[test]
+    fn from_min_max_contains_both() {
+        let coords: Vec<_> = Hex::ZERO.range(3).collect();
+        for &min in &coords {
+            for &max in &coords {
+                let bounds = HexBounds::from_min_max(min, max);
+                assert!(bounds.is_in_bounds(min), "{min:?} {max:?}");
+                assert!(bounds.is_in_bounds(max), "{min:?} {max:?}");
+            }
         }
     }
 
