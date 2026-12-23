@@ -2,6 +2,8 @@
 
 ## [Unreleased]
 
+* Fixed `HexBounds::from_min_max` leaving out `min` when the center is rounded (#254)
+
 ## 0.26.0
 
 ### Dependencies
