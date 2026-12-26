@@ -2,6 +2,10 @@
 
 ## [Unreleased]
 
+### Algorithms
+
+* Added unit tests for `a_star`, `range_fov` and `field_of_movement` (#255)
+
 ## 0.26.0
 
 ### Dependencies
