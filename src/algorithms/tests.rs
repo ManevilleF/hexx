@@ -7,7 +7,7 @@ fn terrain(h: Hex) -> u32 {
     1 + (h.x * h.x * 7 + h.y * 13).rem_euclid(5) as u32
 }
 
-/// The tiles as a plain set: with `bevy_platform` the algorithms return another type
+/// A plain set: with `bevy_platform` the algorithms return another type
 fn set(tiles: impl IntoIterator<Item = Hex>) -> HashSet<Hex> {
     tiles.into_iter().collect()
 }
